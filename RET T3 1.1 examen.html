@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RET Examen</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #3498db;
+            --success: #27ae60;
+            --error: #c0392b;
+            --bg: #f4f7f6;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .quiz-container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 700px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background-color: var(--primary);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 1.5rem;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: rgba(255,255,255,0.2);
+            margin-top: 15px;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--accent);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .question-box {
+            padding: 30px;
+        }
+
+        .question-text {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 25px;
+            line-height: 1.4;
+        }
+
+        .options-grid {
+            display: grid;
+            gap: 12px;
+        }
+
+        .option-btn {
+            background: #fff;
+            border: 2px solid #e0e0e0;
+            padding: 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            text-align: left;
+            transition: all 0.2s;
+            color: #444;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            border-color: var(--accent);
+            background-color: #f0f8ff;
+        }
+
+        .option-btn.correct {
+            background-color: #d4edda;
+            border-color: var(--success);
+            color: var(--success);
+        }
+
+        .option-btn.incorrect {
+            background-color: #f8d7da;
+            border-color: var(--error);
+            color: var(--error);
+        }
+
+        .option-btn:disabled {
+            cursor: default;
+        }
+
+        .feedback {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            background-color: #f8f9fa;
+            border-left: 5px solid var(--accent);
+            display: none;
+        }
+
+        .feedback.show {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        .controls {
+            padding: 20px;
+            border-top: 1px solid #eee;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .btn {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+
+        .btn:hover {
+            background-color: #2980b9;
+        }
+
+        .btn-hide {
+            display: none;
+        }
+
+        /* Results Screen */
+        .results-box {
+            padding: 40px;
+            text-align: center;
+            display: none;
+        }
+
+        .score-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin: 0 auto 20px;
+        }
+
+        .result-msg {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .tag {
+            display: inline-block;
+            font-size: 0.8rem;
+            background: #eee;
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <!-- Header -->
+    <div class="header">
+        <h1 id="quiz-title">RET Examen</h1>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress-fill"></div>
+        </div>
+    </div>
+
+    <!-- Question Section -->
+    <div class="question-box" id="question-box">
+        <span class="tag" id="category-tag">Tema 7</span>
+        <div class="question-text" id="question-text">Cargando pregunta...</div>
+        <div class="options-grid" id="options-grid">
+            <!-- Options generated by JS -->
+        </div>
+        
+        <div class="feedback" id="feedback">
+            <strong id="feedback-title"></strong>
+            <p id="feedback-text"></p>
+        </div>
+    </div>
+
+    <!-- Results Section -->
+    <div class="results-box" id="results-box">
+        <div class="score-circle" id="final-score">0%</div>
+        <h2>Examen Finalizado</h2>
+        <p class="result-msg" id="result-msg"></p>
+        <button class="btn" id="retry-btn" onclick="location.reload()">Reiniciar Todo</button>
+        <button class="btn" id="review-btn" onclick="startReviewMode()" style="margin-left: 10px; background-color: var(--error); display: none;">Repasar Fallos</button>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+        <div id="counter" style="margin-right: auto; align-self: center; color: #777;"></div>
+        <button class="btn btn-hide" id="next-btn">Siguiente</button>
+    </div>
+</div>
+
+<script>
+    // BASE DE DATOS DE PREGUNTAS
+const allQuestions = [
+    {
+        category: "Definición de Conflicto",
+        question: "¿Cómo define el texto un conflicto laboral?",
+        options: [
+            "Una situación de armonía con pequeñas diferencias de opinión.",
+            "Una situación donde dos o más individuos con intereses contrapuestos entran en confrontación u oposición.",
+            "Un proceso administrativo para mejorar la productividad.",
+            "Una herramienta de liderazgo para motivar a los empleados."
+        ],
+        correct: 1,
+        explanation: "El conflicto es una situación en que dos o más individuos con intereses contrapuestos entran en confrontación u oposición (Pág 3)."
+    },
+    {
+        category: "Causas del Conflicto",
+        question: "¿Cuál es la causa del conflicto cuando varias personas del equipo necesitan utilizar los mismos ordenadores o salas de reuniones?",
+        options: [
+            "Conflicto laboral de estilos.",
+            "Conflicto laboral de percepciones.",
+            "Conflicto laboral por políticas de empresa.",
+            "Conflicto laboral de recursos."
+        ],
+        correct: 3,
+        explanation: "El conflicto de recursos surge cuando los empleados compiten por herramientas compartidas como papel, ordenadores o salas (Pág 3)."
+    },
+    {
+        category: "Causas del Conflicto",
+        question: "Un conflicto generado por la diferencia entre una personalidad ordenada y otra caótica se clasifica como:",
+        options: [
+            "Conflicto laboral de estilos.",
+            "Conflicto laboral de roles.",
+            "Conflicto laboral de metas.",
+            "Conflicto laboral de presión."
+        ],
+        correct: 0,
+        explanation: "El conflicto de estilos viene marcado por la personalidad y necesidades, como orden vs caos o supervisión vs autonomía (Pág 3)."
+    },
+    {
+        category: "Causas del Conflicto",
+        question: "¿Qué factor puede agravar un conflicto de percepciones según el texto?",
+        options: [
+            "La falta de presupuesto.",
+            "El exceso de trabajo.",
+            "Los 'chismes' y las 'guerras territoriales'.",
+            "La falta de formación técnica."
+        ],
+        correct: 2,
+        explanation: "Las confrontaciones de puntos de vista pueden verse agravadas por los chismes y guerras territoriales entre grupos (Pág 4)."
+    },
+    {
+        category: "Causas del Conflicto",
+        question: "¿Qué solución propone el texto para el conflicto laboral por presión?",
+        options: [
+            "Aumentar la plantilla inmediatamente.",
+            "Flexibilizar la presión y establecer prioridades.",
+            "Ignorar las fechas límite.",
+            "Denunciar al departamento causante."
+        ],
+        correct: 1,
+        explanation: "Ante conflictos por urgencias y fechas límite, la solución es flexibilizar la presión y establecer prioridades (Pág 4)."
+    },
+    {
+        category: "Causas del Conflicto",
+        question: "Cuando un empleado se ve obligado a pisar el terreno de otras personas generando una lucha de poder, hablamos de:",
+        options: [
+            "Conflicto laboral por valores.",
+            "Conflicto laboral de información.",
+            "Conflicto laboral de roles.",
+            "Conflicto laboral de recursos."
+        ],
+        correct: 2,
+        explanation: "El conflicto de roles ocurre cuando un empleado ejerce tareas que no le corresponden, pisando el terreno de otros (Pág 4)."
+    },
+    {
+        category: "Causas del Conflicto",
+        question: "¿Cuál es la única solución mencionada para evitar problemas de conflicto por valores desde la raíz?",
+        options: [
+            "Hacer un buen ejercicio de selección de personal alineando valores.",
+            "Imponer los valores de la empresa por contrato.",
+            "Despedir a quien piense diferente.",
+            "Evitar hablar de temas personales."
+        ],
+        correct: 0,
+        explanation: "La única solución para evitar este tipo de problemas es hacer un buen ejercicio a la hora de seleccionar el personal (Pág 4)."
+    },
+    {
+        category: "Causas del Conflicto",
+        question: "Para evitar conflictos por políticas de empresa, ¿qué característica deben tener dichas políticas?",
+        options: [
+            "Deben ser flexibles y orales.",
+            "Deben ser escritas, claras y coherentes con su aplicación.",
+            "Deben beneficiar a los directivos.",
+            "Deben ser secretas hasta que surja un problema."
+        ],
+        correct: 1,
+        explanation: "Las políticas deben estar escritas de forma clara y haber coherencia entre lo escrito y lo aplicado (Pág 4)."
+    },
+    {
+        category: "Tipos de Conflicto: Partes Implicadas",
+        question: "¿Qué es un conflicto intrapersonal?",
+        options: [
+            "Un conflicto entre dos departamentos.",
+            "Un conflicto entre un empleado y un cliente.",
+            "Un conflicto dentro de la misma persona por valores contradictorios.",
+            "Un conflicto causado por información falsa."
+        ],
+        correct: 2,
+        explanation: "El conflicto intrapersonal lo tiene la misma persona a causa de valores contradictorios entre lo que se pide y lo que cree correcto (Pág 5)."
+    },
+    {
+        category: "Tipos de Conflicto: Partes Implicadas",
+        question: "El conflicto que tiene lugar dentro de un mismo grupo se denomina:",
+        options: [
+            "Conflicto Interpersonal.",
+            "Conflicto Intergrupal (según la primera acepción del texto).",
+            "Conflicto Inter-organizacional.",
+            "Conflicto Estructural."
+        ],
+        correct: 1,
+        explanation: "El texto define Conflicto Intergrupal (primera mención) como aquel que tiene lugar dentro de un mismo grupo (Pág 5)."
+    },
+    {
+        category: "Tipos de Conflicto: Partes Implicadas",
+        question: "¿Cómo se llama el conflicto entre dos o más organizaciones?",
+        options: [
+            "Conflicto Inter-organizacional.",
+            "Conflicto Externo.",
+            "Conflicto Macro-económico.",
+            "Conflicto Intergrupal."
+        ],
+        correct: 0,
+        explanation: "El conflicto inter-organizacional es un conflicto empresarial entre dos o más organizaciones (Pág 5)."
+    },
+    {
+        category: "Tipos de Conflicto: Causas",
+        question: "¿A qué se debe habitualmente un 'conflicto de relación'?",
+        options: [
+            "A la falta de recursos.",
+            "A una desigualdad de roles.",
+            "A información falsa.",
+            "A una falta de comunicación."
+        ],
+        correct: 3,
+        explanation: "El conflicto de relación se suele deber a una falta de comunicación (Pág 5)."
+    },
+    {
+        category: "Tipos de Conflicto: Causas",
+        question: "Cuando cada parte percibe que la única manera de hacer las cosas es obstaculizando al otro, hablamos de:",
+        options: [
+            "Conflicto de intereses.",
+            "Conflicto de información.",
+            "Conflicto de valores.",
+            "Conflicto estructural."
+        ],
+        correct: 0,
+        explanation: "En el conflicto de intereses, cada parte percibe que debe obstaculizar los intereses de otros para lograr lo suyo (Pág 5)."
+    },
+    {
+        category: "Tipos de Conflicto: Causas",
+        question: "¿Qué define a los conflictos estructurales?",
+        options: [
+            "Se deben a información errónea.",
+            "Se deben a desigualdades en cuanto a roles.",
+            "Se deben a problemas personales.",
+            "Se deben a la competencia externa."
+        ],
+        correct: 1,
+        explanation: "Los conflictos estructurales se deben a desigualdades en cuanto a roles (Pág 5)."
+    },
+    {
+        category: "Tipos de Conflicto: Naturaleza",
+        question: "¿Qué es un 'conflicto contingente'?",
+        options: [
+            "Un conflicto sin solución aparente.",
+            "Un conflicto basado en mentiras.",
+            "Un conflicto de fácil solución con alternativas no advertidas aún.",
+            "Un conflicto que oculta otro mayor."
+        ],
+        correct: 2,
+        explanation: "El conflicto contingente es de fácil solución con alternativas, no advertida aún (Pág 5)."
+    },
+    {
+        category: "Tipos de Conflicto: Naturaleza",
+        question: "El enfrentamiento por un conflicto menor que suplanta a uno más importante se denomina:",
+        options: [
+            "Conflicto mal atribuido.",
+            "Conflicto falso.",
+            "Conflicto verídico.",
+            "Conflicto desplazado."
+        ],
+        correct: 3,
+        explanation: "El conflicto desplazado es un enfrentamiento por un conflicto menor, suplantando a uno mayor (Pág 5)."
+    },
+    {
+        category: "Tipos de Conflicto: Naturaleza",
+        question: "¿Cuándo se considera que un conflicto está 'mal atribuido'?",
+        options: [
+            "Cuando existe un conflicto pero los sujetos no lo perciben como tal.",
+            "Cuando se culpa al jefe injustamente.",
+            "Cuando se basa en rumores.",
+            "Cuando es un conflicto de recursos."
+        ],
+        correct: 0,
+        explanation: "Conflicto mal atribuido: Cuando existe un conflicto pero los sujetos no lo perciben como tal (Pág 5)."
+    },
+    {
+        category: "Tipos de Conflicto: Efecto",
+        question: "¿Qué caracteriza a un conflicto constructivo?",
+        options: [
+            "No existe solución aparente.",
+            "El acuerdo entre las partes es satisfactorio.",
+            "Se ignora el problema.",
+            "Una parte gana y la otra pierde."
+        ],
+        correct: 1,
+        explanation: "Conflicto constructivo: Cuando el acuerdo entre las partes es satisfactorio (Pág 5)."
+    },
+    {
+        category: "Prevención de Conflictos",
+        question: "¿Cuál es el primer paso mencionado para evitar conflictos laborales?",
+        options: [
+            "Despedir a los empleados conflictivos.",
+            "Definir las reglas del juego.",
+            "Establecer una buena comunicación interna.",
+            "Nombrar responsables."
+        ],
+        correct: 2,
+        explanation: "Paso 1: Establecer una buena comunicación interna para que los empleados cuenten con la información necesaria (Pág 6)."
+    },
+    {
+        category: "Prevención de Conflictos",
+        question: "En relación a la comunicación interna, ¿qué se debe hacer con los rumores?",
+        options: [
+            "Ignorarlos para que desaparezcan.",
+            "Confirmarlos siempre.",
+            "Fomentarlos para mantener la atención.",
+            "Desmentirlos, ya que no hacerlo supone alimentarlos."
+        ],
+        correct: 3,
+        explanation: "Es necesario desmentir los rumores. No hacerlo puede suponer alimentarlos (Pág 6)."
+    },
+    {
+        category: "Prevención de Conflictos",
+        question: "El paso 2 'Definir las reglas del juego' incluye:",
+        options: [
+            "Definir liderazgos, objetivos, responsabilidades y organigrama.",
+            "Organizar fiestas de empresa.",
+            "Aumentar el sueldo a todos.",
+            "Crear conflictos controlados."
+        ],
+        correct: 0,
+        explanation: "Definir las reglas del juego implica definir liderazgos, objetivos, responsabilidades, organigrama y vías de comunicación (Pág 6)."
+    },
+    {
+        category: "Prevención de Conflictos",
+        question: "¿Qué se recomienda hacer con los asuntos individuales de los trabajadores?",
+        options: [
+            "Publicarlos en el tablón de anuncios.",
+            "Comunicarlos en privado.",
+            "Debatirlos en grupo.",
+            "Ignorarlos por completo."
+        ],
+        correct: 1,
+        explanation: "Los asuntos individuales deben ser comunicados en privado (Pág 6)."
+    },
+    {
+        category: "Consejos de Prevención",
+        question: "Para prevenir conflictos, ¿a cuántos jefes debe responder cada empleado al mismo tiempo?",
+        options: [
+            "A dos jefes para asegurar el control.",
+            "A ninguno, debe ser autónomo.",
+            "A un solo jefe.",
+            "A todos los directivos de la empresa."
+        ],
+        correct: 2,
+        explanation: "Asegúrate de que cada empleado responda a un solo jefe al mismo tiempo (Pág 7)."
+    },
+    {
+        category: "Consejos de Prevención",
+        question: "¿Qué tipo de objetivos ayudan a prevenir conflictos?",
+        options: [
+            "Objetivos claros, realistas y medibles.",
+            "Objetivos abstractos y ambiciosos.",
+            "Objetivos secretos.",
+            "Objetivos competitivos individuales."
+        ],
+        correct: 0,
+        explanation: "Fija objetivos claros, realistas y medibles (Pág 7)."
+    },
+    {
+        category: "Resolución de Conflictos",
+        question: "Al buscar resolver un conflicto, ¿cómo debe actuar el responsable?",
+        options: [
+            "Debe posicionarse rápidamente a favor de la parte más débil.",
+            "Debe ser totalmente objetivo y no posicionarse por ninguna parte.",
+            "Debe ignorar el conflicto hasta que se resuelva solo.",
+            "Debe despedir a ambos implicados."
+        ],
+        correct: 1,
+        explanation: "Se recomienda que el responsable sea totalmente objetivo y no se posicione por ninguna de las partes (Pág 7)."
+    }
+];
+
+    // ESTADO DE LA APLICACIÓN
+    let currentQuestions = [];
+    let wrongAnswers = [];
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let isReviewMode = false;
+
+    // ELEMENTOS DOM
+    const questionText = document.getElementById('question-text');
+    const optionsGrid = document.getElementById('options-grid');
+    const feedbackBox = document.getElementById('feedback');
+    const feedbackTitle = document.getElementById('feedback-title');
+    const feedbackText = document.getElementById('feedback-text');
+    const nextBtn = document.getElementById('next-btn');
+    const counter = document.getElementById('counter');
+    const progressBar = document.getElementById('progress-fill');
+    const questionBox = document.getElementById('question-box');
+    const resultsBox = document.getElementById('results-box');
+    const finalScoreEl = document.getElementById('final-score');
+    const resultMsg = document.getElementById('result-msg');
+    const reviewBtn = document.getElementById('review-btn');
+    const categoryTag = document.getElementById('category-tag');
+    const quizTitle = document.getElementById('quiz-title');
+
+    // INICIALIZACIÓN
+    function startQuiz() {
+        // Clonamos el array original
+        currentQuestions = [...allQuestions]; 
+        wrongAnswers = [];
+        currentQuestionIndex = 0;
+        score = 0;
+        isReviewMode = false;
+        
+        questionBox.style.display = 'block';
+        resultsBox.style.display = 'none';
+        nextBtn.classList.add('btn-hide');
+        
+        updateUI();
+    }
+
+    function startReviewMode() {
+        // Usamos solo las preguntas falladas
+        currentQuestions = [...wrongAnswers];
+        wrongAnswers = []; // Reseteamos para ver si fallan de nuevo
+        currentQuestionIndex = 0;
+        score = 0;
+        isReviewMode = true;
+
+        quizTitle.textContent = "Modo Repaso: Preguntas Incorrectas";
+        quizTitle.style.color = "#c0392b";
+        
+        questionBox.style.display = 'block';
+        resultsBox.style.display = 'none';
+        
+        updateUI();
+    }
+
+    function updateUI() {
+        // Cargar pregunta actual
+        const currentData = currentQuestions[currentQuestionIndex];
+        
+        // Resetear vista
+        feedbackBox.classList.remove('show');
+        nextBtn.classList.add('btn-hide');
+        optionsGrid.innerHTML = '';
+        
+        // Textos
+        categoryTag.textContent = isReviewMode ? "Repaso" : currentData.category;
+        questionText.textContent = currentData.question;
+        counter.textContent = `Pregunta ${currentQuestionIndex + 1} de ${currentQuestions.length}`;
+        
+        // Barra progreso
+        const progress = ((currentQuestionIndex) / currentQuestions.length) * 100;
+        progressBar.style.width = `${progress}%`;
+
+        // Generar botones
+        currentData.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.textContent = opt;
+            btn.onclick = () => checkAnswer(index, btn);
+            optionsGrid.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selectedIndex, btnElement) {
+        const currentData = currentQuestions[currentQuestionIndex];
+        const buttons = optionsGrid.querySelectorAll('.option-btn');
+        
+        // Desactivar todos los botones
+        buttons.forEach(btn => btn.disabled = true);
+
+        const isCorrect = selectedIndex === currentData.correct;
+
+        // Estilos y Feedback
+        if (isCorrect) {
+            btnElement.classList.add('correct');
+            feedbackTitle.textContent = "¡Correcto!";
+            feedbackTitle.style.color = "var(--success)";
+            score++;
+        } else {
+            btnElement.classList.add('incorrect');
+            buttons[currentData.correct].classList.add('correct'); // Mostrar la correcta
+            feedbackTitle.textContent = "Incorrecto";
+            feedbackTitle.style.color = "var(--error)";
+            
+            // Guardar en array de fallos si no estamos ya en modo repaso (o si queremos repaso infinito)
+            // Lógica: Si estoy en repaso y fallo, la vuelvo a guardar para repasarla otra vez luego si se desea.
+            wrongAnswers.push(currentData);
+        }
+
+        feedbackText.textContent = currentData.explanation;
+        feedbackBox.classList.add('show');
+        nextBtn.classList.remove('btn-hide');
+    }
+
+    nextBtn.onclick = () => {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < currentQuestions.length) {
+            updateUI();
+        } else {
+            showResults();
+        }
+    };
+
+    function showResults() {
+        questionBox.style.display = 'none';
+        resultsBox.style.display = 'block';
+        
+        const percentage = Math.round((score / currentQuestions.length) * 100);
+        finalScoreEl.textContent = `${percentage}%`;
+        
+        let msg = "";
+        if (percentage === 100) msg = "¡Perfecto! Dominas el tema por completo.";
+        else if (percentage >= 80) msg = "¡Muy bien! Tienes conocimientos sólidos.";
+        else if (percentage >= 50) msg = "Bien, pero hay conceptos que repasar.";
+        else msg = "Necesitas estudiar más este tema.";
+
+        resultMsg.textContent = `Has acertado ${score} de ${currentQuestions.length}. ${msg}`;
+
+        // Botón de repaso
+        if (wrongAnswers.length > 0) {
+            reviewBtn.style.display = 'inline-block';
+            reviewBtn.textContent = `Repasar ${wrongAnswers.length} Fallos`;
+        } else {
+            reviewBtn.style.display = 'none';
+        }
+    }
+
+    // Iniciar al cargar
+    startQuiz();
+
+</script>
+
+</body>
+</html>
